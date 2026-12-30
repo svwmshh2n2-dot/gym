@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Дневник тренировок</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#eef0f4);--card:var(--tg-theme-secondary-bg-color,#fff);--text:var(--tg-theme-text-color,#171a21);--hint:var(--tg-theme-hint-color,#69707f);--accent:var(--tg-theme-button-color,#2f4bd8);--on:var(--tg-theme-button-text-color,#fff)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:var(--tg-theme-bg-color,#12141a);--card:var(--tg-theme-secondary-bg-color,#1d2029);--text:var(--tg-theme-text-color,#eceef4)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:auto}
+button,input{font:inherit;color:inherit;border:0;border-radius:10px;padding:10px;min-width:0}
+button{cursor:pointer;background:var(--card)}
+input{background:var(--bg)}
+.on{background:var(--accent);color:var(--on)}
+.bar,.row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.bar>*{flex:1}
+.bar input{background:var(--card)}
+.card{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
+.card .row{margin-bottom:8px}
+b{flex:1;overflow-wrap:anywhere}
+.kg{width:80px;font-size:22px;font-weight:700;text-align:center}
+.reps{width:100%}
+small,p{color:var(--hint)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-bottom:12px}
+.grid button{padding:8px 0;border:2px solid transparent}
+.grid .has{background:var(--accent);color:var(--on)}
+.grid .sel{border-color:var(--text)}
+select{font:inherit;color:inherit;background:var(--card);border:0;border-radius:10px;padding:12px;width:100%;margin-bottom:10px}
+main{padding-bottom:150px}
+nav,#f,#sets{position:fixed;left:0;right:0;margin:auto;max-width:520px;display:flex;gap:8px;background:var(--card)}
+nav{bottom:0;justify-content:space-around;align-items:center;padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+nav button{width:64px;height:48px;display:grid;place-items:center}
+nav #add{width:58px;height:58px;border-radius:50%}
+#f,#sets{bottom:calc(74px + env(safe-area-inset-bottom));padding:10px 16px}
+#f[hidden]{display:none}
+#f input{flex:1}
+#shade{position:fixed;inset:0;background:#0007}
+#shade[hidden]{display:none}
+#f,#sets{bottom:0;z-index:1;flex-direction:column;gap:14px;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+#f input,#f button{flex:none}
+.step{display:flex;gap:12px;align-items:center;justify-content:center}
+.step button{width:56px;height:56px;font-size:28px;background:var(--bg)}
+#f .step .kg{width:110px}
+/* liquid glass */
+:root:not(.dark){--bg:#eef0f4;--card:#fff;--text:#171a21}
+:root{--glass:#ffffff80;--edge:#ffffffd0;--shadow:#1c24501f}
+:root.dark{color-scheme:dark;--bg:#12141a;--card:#1d2029;--text:#eceef4;--glass:#ffffff12;--edge:#ffffff38;--shadow:#0006}
+body{min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 10% 10%,color-mix(in srgb,var(--accent) 45%,transparent),transparent 45%),radial-gradient(circle at 95% 45%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 45%),radial-gradient(circle at 20% 90%,color-mix(in srgb,var(--accent) 35%,transparent),transparent 45%),var(--bg)}
+.card,nav,#f,#sets,button,input,select,#f .step button{background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 1px var(--edge),0 8px 24px var(--shadow);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+.on,.grid .has{background:color-mix(in srgb,var(--accent) 82%,transparent);color:var(--on)}
+.card{border-radius:28px;padding:16px}
+button{border-radius:999px;transition:transform .2s}
+button:active{transform:scale(.92)}
+input,select,#f .step button{border-radius:18px}
+.grid button{aspect-ratio:1;padding:0;border-radius:50%;box-shadow:inset 0 1px 1px var(--edge)}
+.grid .sel{border:2px solid var(--text)}
+nav{bottom:calc(10px + env(safe-area-inset-bottom));left:12px;right:12px;padding:8px;border-radius:999px}
+#f,#sets{border-radius:36px 36px 0 0;background:color-mix(in srgb,var(--card) 72%,transparent)}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+header{margin-bottom:12px}
+#acc{width:48px;height:48px;padding:0;display:grid;place-items:center;margin-bottom:8px}
+label{display:flex;flex-direction:column;gap:8px}
+#set select{margin:0}
+#set{position:fixed;inset:0;z-index:3;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom));background:var(--bg)}
+#set[hidden]{display:none}
+.page{max-width:520px;margin:auto}
+.page .card{display:flex;flex-direction:column;gap:14px}
+#close{align-self:flex-start}
+h2{text-align:center;overflow-wrap:anywhere}
+fieldset.card{margin:0 0 10px;min-width:0}
+#me input{width:100%}
+#me select{margin:0}
+#sets[hidden]{display:none}
+#sets{max-height:85vh;overflow:auto;gap:10px}
+#sets b{flex:none}
+#srows label{flex-direction:row;align-items:center;justify-content:space-between;margin-bottom:8px}
+#srows input{width:120px;text-align:center}
+.swipe{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-bottom:10px}
+.swipe::-webkit-scrollbar{display:none}
+.swipe .card{flex:0 0 100%;margin:0;scroll-snap-align:start;box-shadow:inset 0 1px 1px var(--edge)}
+.swipe>button{flex:0 0 64px;display:grid;place-items:center;border-radius:24px;scroll-snap-align:end}
+.swipe>.trash{background:#d92d3a;color:#fff}
+.month{flex:1;text-transform:capitalize;font-weight:700}
+.strip{position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 0}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:0 0 52px;display:flex;flex-direction:column;align-items:center;padding:10px 0;border-radius:24px;box-shadow:inset 0 1px 1px var(--edge)}
+.strip span{font-size:12px}
+.strip .has{background:color-mix(in srgb,var(--accent) 82%,transparent);color:var(--on)}
+.strip .sel{border:2px solid var(--text)}
+#cal .grid{animation:drop .25s ease-out}
+@keyframes drop{from{opacity:0;transform:translateY(-12px)}}
+@media(prefers-reduced-motion:reduce){#cal .grid{animation:none}}
+/* анимации */
+.enter .swipe,.enter .card{animation:rise .45s cubic-bezier(.2,1.2,.4,1) backwards}
+.enter>:nth-child(2){animation-delay:.05s}.enter>:nth-child(3){animation-delay:.1s}.enter>:nth-child(4){animation-delay:.15s}.enter>:nth-child(n+5){animation-delay:.2s}
+#f:not([hidden]),#sets:not([hidden]){animation:sheet .4s cubic-bezier(.2,1.2,.4,1)}
+#shade:not([hidden]){animation:fade .25s}
+#set:not([hidden]){animation:side .35s cubic-bezier(.2,.9,.3,1)}
+button{transition:transform .25s cubic-bezier(.3,2,.5,1),background-color .25s}
+button:active{transform:scale(.88)}
+#add svg{transition:transform .35s cubic-bezier(.3,2,.5,1)}
+#add:active svg{transform:rotate(90deg)}
+.grid .sel,.strip .sel,#colors [aria-pressed="true"]{animation:pop .35s}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.96)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes fade{from{opacity:0}}
+@keyframes side{from{opacity:0;transform:translateX(-40px)}}
+@keyframes pop{50%{transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){*,#cal .grid{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><button type="button" id="acc" aria-label="Аккаунт"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></button>
+<section id="set" aria-label="Аккаунт" hidden>
+<div class="page">
+<button type="button" id="close">‹ Назад</button>
+<h2 id="who"></h2>
+<fieldset id="me" class="card" disabled>
+<b>Личная информация</b>
+<label>Имя<input id="uname" maxlength="40" autocomplete="off"></label>
+<label>Вес, кг<input id="uweight" inputmode="decimal" maxlength="6"></label>
+<label>Рост, см<input id="uheight" inputmode="numeric" maxlength="3"></label>
+<label>Пол<select id="usex"><option value="">Не указан</option><option value="m">Мужской</option><option value="f">Женский</option></select></label>
+</fieldset>
+<div class="card">
+<b>Настройки</b>
+<label>Тема<select id="theme"><option value="auto">Как в Telegram</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label>
+<label>Шаг веса, кг<select id="stp"><option>1</option><option>1.25</option><option selected>2.5</option><option>5</option></select></label>
+<span>Цвет</span><div id="colors"><button type="button" data-color="" aria-label="Стандартный" style="background:var(--tg-theme-button-color,#2f4bd8)"></button><button type="button" data-color="#d92d3a" aria-label="Красный" style="background:#d92d3a"></button><button type="button" data-color="#1668d9" aria-label="Синий" style="background:#1668d9"></button><button type="button" data-color="#178a4c" aria-label="Зелёный" style="background:#178a4c"></button><button type="button" data-color="#d6337f" aria-label="Розовый" style="background:#d6337f"></button></div>
+</div>
+</div>
+</section></header>
+<div id="cal" hidden></div>
+<p id="msg">Загрузка…</p>
+<div id="list"></div>
+<div id="shade" hidden></div>
+<form id="f" hidden>
+<input id="name" maxlength="60" placeholder="Название упражнения" aria-label="Название упражнения" autocomplete="off">
+<div class="step"><button type="button" id="minus" aria-label="Убавить вес">−</button><input id="kg" class="kg" inputmode="decimal" placeholder="0" aria-label="Вес, кг"><span>кг</span><button type="button" id="plus" aria-label="Прибавить вес">+</button></div>
+<button class="on">Добавить</button>
+</form>
+<div id="sets" role="dialog" aria-label="Подходы" hidden>
+<b id="stitle"></b><div id="srows"></div>
+<div class="bar"><button type="button" id="sless">− подход</button><button type="button" id="smore">+ подход</button></div>
+<button type="button" id="sdone" class="on">Сохранить</button>
+</div>
+<nav><button id="tw" class="on" aria-label="Упражнения"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button id="add" class="on" aria-label="Новое упражнение" disabled><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="th" aria-label="Календарь"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></button></nav>
+</main>
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+let prefs = {theme: 'auto', step: '2.5', color: ''};
+try { Object.assign(prefs, JSON.parse(localStorage.getItem('gym_prefs'))); } catch {}
+function applyPrefs() {
+  const style = document.documentElement.style;
+  if (prefs.color) { style.setProperty('--accent', prefs.color); style.setProperty('--on', '#fff'); }
+  else { style.removeProperty('--accent'); style.removeProperty('--on'); }
+  document.querySelectorAll('#colors button').forEach(b => b.ariaPressed = String(b.dataset.color === prefs.color));
+  const auto = tg?.initData ? tg.colorScheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.classList.toggle('dark', prefs.theme === 'auto' ? auto : prefs.theme === 'dark');
+}
+applyPrefs();
+const cloud = tg?.initData && tg.isVersionAtLeast('6.9') ? tg.CloudStorage : null;
+const $ = id => document.getElementById(id);
+// e_<id>: упражнение {n, w}; l_<id>_<ГГГГ-ММ>: отметки за месяц {день: {w, r}}
+let db = {}, history = false;
+const call = (m, ...a) => new Promise((ok, fail) => cloud[m](...a, (e, r) => e ? fail(e) : ok(r)));
+const today = () => new Date().toLocaleDateString('sv');
+
+async function load() {
+  if (!cloud) { db = JSON.parse(localStorage.getItem('gym') || '{}'); return; }
+  const keys = (await call('getKeys')).filter(k => /^[elp]_/.test(k));
+  for (let i = 0; i < keys.length; i += 100) {
+    const part = await call('getItems', keys.slice(i, i + 100));
+    for (const k in part) db[k] = JSON.parse(part[k]);
+  }
+}
+async function save(key) {
+  try {
+    if (!cloud) localStorage.setItem('gym', JSON.stringify(db));
+    else if (key in db) await call('setItem', key, JSON.stringify(db[key]));
+    else await call('removeItem', key);
+  } catch { $('msg').textContent = 'Не сохранилось. Проверьте связь и отметьте ещё раз.'; }
+}
+
+const logKey = (id, date) => 'l_' + id + '_' + date.slice(0, 7);
+const getLog = (id, date) => db[logKey(id, date)]?.[date.slice(8)];
+function setLog(id, date, value) {
+  const key = logKey(id, date), month = db[key] || {};
+  if (value) month[date.slice(8)] = value; else delete month[date.slice(8)];
+  if (Object.keys(month).length) db[key] = month; else delete db[key];
+  save(key);
+}
+function entries(id) {
+  return Object.keys(db).filter(k => k.startsWith('l_' + id + '_'))
+    .flatMap(k => Object.entries(db[k]).map(([d, v]) => ({date: k.slice(-7) + '-' + d, ...v})));
+}
+const exercises = () => Object.keys(db).filter(k => k[0] === 'e')
+  .map(k => ({id: k.slice(2), ...db[k]})).sort((a, b) => a.id - b.id);
+const nice = d => new Date(d + 'T12:00').toLocaleDateString('ru', {day: 'numeric', month: 'long', weekday: 'short'});
+const desc = v => (v.w ? v.w + ' кг' : 'без веса') + (v.r ? ', повторы: ' + v.r : '');
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  e.className = cls || ''; e.textContent = text || '';
+  return e;
+}
+
+let sel = today(), month = sel.slice(0, 7);
+
+function weight(value, change) {
+  const kg = el('input', 'kg');
+  kg.inputMode = 'decimal'; kg.value = value; kg.ariaLabel = 'Вес, кг';
+  kg.onchange = () => { kg.value = kg.value.trim().replace(',', '.'); change(kg.value); };
+  return kg;
+}
+function button(text, click, cls) {
+  const b = el('button', cls, text);
+  b.type = 'button'; b.onclick = click;
+  return b;
+}
+
+function exerciseRow(ex) {
+  const wrap = el('div', 'swipe'), box = el('div', 'card row');
+  box.append(el('b', '', ex.n), weight(ex.w, w => { ex.w = db['e_' + ex.id].w = w; save('e_' + ex.id); }), el('span', '', 'кг'));
+  const add = button('', () => {
+    wrap.scrollTo({left: 0});
+    const date = today(), log = getLog(ex.id, date) || {w: ex.w, r: ''};
+    setLog(ex.id, date, log);
+    openSets(ex, date, log);
+  }, 'on');
+  add.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>';
+  add.ariaLabel = 'Добавить в календарь на сегодня';
+  const del = button('', () => {
+    const run = ok => {
+      if (!ok) return;
+      Object.keys(db).filter(k => k === 'e_' + ex.id || k.startsWith('l_' + ex.id + '_'))
+        .forEach(k => { delete db[k]; save(k); });
+      render();
+    };
+    const q = 'Удалить «' + ex.n + '» вместе с историей?';
+    cloud ? tg.showConfirm(q, run) : run(confirm(q));
+  }, 'trash');
+  del.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+  del.ariaLabel = 'Удалить упражнение';
+  wrap.append(box, add, del);
+  return wrap;
+}
+
+let current;
+function setRow(value) {
+  const row = el('label', '', 'Подход ' + ($('srows').children.length + 1));
+  const input = el('input');
+  input.inputMode = 'numeric'; input.maxLength = 4; input.value = value; input.placeholder = 'повторы';
+  row.append(input); $('srows').append(row);
+}
+function openSets(ex, date, log) {
+  current = {ex, date, log};
+  $('stitle').textContent = ex.n + ': добавлено на сегодня';
+  $('srows').replaceChildren();
+  (log.r ? log.r.split(',') : ['', '', '']).forEach(v => setRow(v.trim()));
+  $('sets').hidden = $('shade').hidden = false;
+}
+const closeSets = () => { $('sets').hidden = $('shade').hidden = true; };
+$('smore').onclick = () => { if ($('srows').children.length < 12) setRow(''); };
+$('sless').onclick = () => $('srows').lastElementChild?.remove();
+$('sdone').onclick = () => {
+  const {ex, date, log} = current;
+  log.r = [...$('srows').querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean).join(', ');
+  setLog(ex.id, date, log);
+  tg?.HapticFeedback?.impactOccurred('light');
+  closeSets();
+};
+
+function dayCard(ex) {
+  const log = {...getLog(ex.id, sel)}, date = sel;
+  const box = el('div', 'card'), top = el('div', 'row');
+  const reps = el('input', 'reps');
+  reps.placeholder = 'Подходы и повторения: 12, 10, 8';
+  reps.value = log.r || ''; reps.maxLength = 60;
+  reps.onchange = () => { log.r = reps.value.trim(); setLog(ex.id, date, log); };
+  const del = button('✕', () => { setLog(ex.id, date, null); render(); });
+  del.ariaLabel = 'Убрать из этого дня';
+  top.append(el('b', '', ex.n), weight(log.w, w => { log.w = w; setLog(ex.id, date, log); }), el('span', '', 'кг'), del);
+  box.append(top, reps);
+  return box;
+}
+
+let expanded = false;
+function calendar(list) {
+  const [y, m] = month.split('-').map(Number);
+  const shift = step => {
+    month = new Date(y, m - 1 + step, 1).toLocaleDateString('sv').slice(0, 7);
+    sel = month === today().slice(0, 7) ? today() : month + '-01';
+    render();
+  };
+  const head = el('div', 'row'), grid = el('div', 'grid');
+  const title = el('b', '', new Date(y, m - 1, 1).toLocaleDateString('ru', {month: 'long', year: 'numeric'}));
+  title.style.textAlign = 'center';
+  const toggle = button(title.textContent + (expanded ? ' ▴' : ' ▾'), () => { expanded = !expanded; render(); }, 'month');
+  toggle.ariaExpanded = expanded;
+  if (expanded) head.append(button('‹', () => shift(-1)), toggle, button('›', () => shift(1)));
+  else head.append(toggle);
+  const strip = el('div', 'strip');
+  for (let i = -60; i <= 30; i++) {
+    const d = new Date(sel + 'T12:00'); d.setDate(d.getDate() + i);
+    const date = d.toLocaleDateString('sv');
+    const b = button('', () => { sel = date; month = date.slice(0, 7); render(); enter($('cal')); },
+      (list.some(ex => getLog(ex.id, date)) ? 'has ' : '') + (i ? '' : 'sel'));
+    b.append(el('span', '', d.toLocaleDateString('ru', {weekday: 'short'})), el('strong', '', d.getDate()));
+    strip.append(b);
+  }
+  ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(d => grid.append(el('small', '', d)));
+  for (let i = (new Date(y, m - 1, 1).getDay() + 6) % 7; i > 0; i--) grid.append(el('span'));
+  const days = new Date(y, m, 0).getDate();
+  for (let d = 1; d <= days; d++) {
+    const date = month + '-' + String(d).padStart(2, '0');
+    const has = list.some(ex => getLog(ex.id, date));
+    grid.append(button(d, () => { sel = date; expanded = false; render(); enter($('cal')); },
+      (has ? 'has ' : '') + (date === sel ? 'sel' : '')));
+  }
+  const parts = [head, expanded ? grid : strip, el('p', '', nice(sel))];
+  const free = list.filter(ex => !getLog(ex.id, sel));
+  if (free.length) {
+    const pick = el('select');
+    pick.ariaLabel = 'Добавить упражнение в этот день';
+    pick.append(new Option('+ Добавить упражнение', ''), ...free.map(ex => new Option(ex.n, ex.id)));
+    pick.onchange = () => {
+      const ex = free.find(x => x.id === pick.value);
+      if (ex) { setLog(ex.id, sel, {w: ex.w, r: ''}); render(); }
+    };
+    parts.push(pick);
+  }
+  parts.push(...list.filter(ex => getLog(ex.id, sel)).map(dayCard));
+  $('cal').replaceChildren(...parts);
+  const cur = strip.querySelector('.sel');
+  if (!expanded) strip.scrollLeft = cur.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
+}
+
+function render() {
+  $('tw').className = history ? '' : 'on';
+  $('th').className = history ? 'on' : '';
+  $('cal').hidden = !history;
+  const list = exercises();
+  $('msg').textContent = list.length ? '' : 'Нажмите плюс внизу, чтобы добавить первое упражнение.';
+  $('list').replaceChildren(...(history ? [] : list.map(exerciseRow)));
+  if (history) calendar(list);
+}
+
+const enter = node => { node.classList.remove('enter'); void node.offsetWidth; node.classList.add('enter'); };
+$('tw').onclick = () => { history = false; render(); enter($('list')); };
+$('th').onclick = () => { history = true; render(); enter($('cal')); };
+const sheet = open => {
+  $('f').hidden = $('shade').hidden = !open;
+  if (open) { $('f').reset(); $('name').focus(); }
+};
+const step = sign => {
+  const d = sign * prefs.step;
+  const v = parseFloat($('kg').value.replace(',', '.')) || 0;
+  $('kg').value = Math.max(0, +(v + d).toFixed(2));
+};
+$('add').onclick = () => sheet(true);
+$('shade').onclick = () => { sheet(false); closeSets(); };
+$('minus').onclick = () => step(-1);
+$('plus').onclick = () => step(1);
+$('f').onsubmit = e => {
+  e.preventDefault();
+  const n = $('name').value.trim();
+  if (!n) return;
+  const key = 'e_' + Date.now();
+  db[key] = {n, w: $('kg').value.trim().replace(',', '.')};
+  save(key); sheet(false); render();
+};
+const fields = {name: 'uname', weight: 'uweight', height: 'uheight', sex: 'usex'};
+const title = () => $('who').textContent = db.p_me?.name || tg?.initDataUnsafe?.user?.first_name || 'Мой профиль';
+function showMe() {
+  for (const k in fields) $(fields[k]).value = db.p_me?.[k] || '';
+  $('me').disabled = false; title();
+}
+$('me').onchange = () => {
+  db.p_me = Object.fromEntries(Object.entries(fields).map(([k, id]) => [k, $(id).value.trim()]));
+  save('p_me'); title();
+};
+title();
+$('theme').value = prefs.theme; $('stp').value = prefs.step;
+const page = open => {
+  $('set').hidden = !open;
+  document.body.style.overflow = open ? 'hidden' : '';
+  if (tg?.initData && tg.isVersionAtLeast('6.1')) tg.BackButton[open ? 'show' : 'hide']();
+};
+$('acc').onclick = () => page(true);
+$('close').onclick = () => page(false);
+tg?.BackButton?.onClick(() => page(false));
+$('theme').onchange = $('stp').onchange = () => {
+  prefs.theme = $('theme').value; prefs.step = $('stp').value;
+  keep();
+};
+function keep() {
+  try { localStorage.setItem('gym_prefs', JSON.stringify(prefs)); } catch {}
+  applyPrefs();
+}
+$('colors').onclick = e => {
+  if (e.target.dataset.color === undefined) return;
+  prefs.color = e.target.dataset.color; keep();
+};
+load().then(() => { $('add').disabled = false; showMe(); render(); enter($('list')); })
+  .catch(() => $('msg').textContent = 'Не удалось загрузить данные. Откройте приложение заново.');
+</script>
+</body>
+</html>
